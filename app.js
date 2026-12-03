@@ -75,6 +75,50 @@ const S = {
   notLiveYet: ['هذه الميزة تحتاج تفعيل قاعدة البيانات (migration) أولاً.', 'This needs the database migration first.'],
   approved: ['تمت الموافقة', 'Approved'],
   rejected: ['مرفوض', 'Rejected'],
+  announcements: ['الإعلانات', 'Announcements'],
+  payslips: ['الرواتب', 'Payslips'],
+  workplaces: ['المواقع والوردية', 'Workplaces & shift'],
+  reports: ['التقارير', 'Reports'],
+  log: ['السجل', 'Log'],
+  annAdd: ['+ إعلان جديد', '+ New announcement'],
+  annTitleAr: ['العنوان (عربي)', 'Title (Arabic)'],
+  annBodyAr: ['النص (عربي)', 'Body (Arabic)'],
+  annTitleEn: ['العنوان (إنجليزي)', 'Title (English)'],
+  annBodyEn: ['النص (إنجليزي)', 'Body (English)'],
+  publish: ['نشر', 'Publish'],
+  deleteIt: ['حذف', 'Delete'],
+  confirmDelete: ['حذف هذا العنصر؟', 'Delete this item?'],
+  month: ['الشهر', 'Month'],
+  psAdd: ['+ قسيمة راتب', '+ Payslip'],
+  employee: ['الموظف', 'Employee'],
+  basic: ['الأساسي', 'Basic'],
+  allowances: ['البدلات', 'Allowances'],
+  insurance: ['التأمينات', 'Insurance'],
+  tax: ['الضرائب', 'Tax'],
+  net: ['الصافي', 'Net'],
+  wpAdd: ['+ موقع عمل', '+ Workplace'],
+  wpName: ['اسم الموقع', 'Place name'],
+  lat: ['خط العرض', 'Latitude'],
+  lon: ['خط الطول', 'Longitude'],
+  radius: ['نصف القطر (متر)', 'Radius (m)'],
+  shiftTitle: ['مواعيد الوردية', 'Shift times'],
+  shiftStart: ['بداية الوردية', 'Shift start'],
+  shiftEnd: ['نهاية الوردية', 'Shift end'],
+  saved: ['تم الحفظ', 'Saved'],
+  from2: ['من تاريخ', 'From date'],
+  to2: ['إلى تاريخ', 'To date'],
+  run: ['عرض', 'Run'],
+  csv: ['تنزيل CSV', 'Download CSV'],
+  attTable: ['الحضور', 'Attendance'],
+  day: ['اليوم', 'Day'],
+  inCol: ['حضور', 'In'],
+  outCol: ['انصراف', 'Out'],
+  reqCsv: ['تقرير الطلبات CSV', 'Requests CSV'],
+  actTitle: ['سجل النشاط', 'Activity log'],
+  probTitle: ['بلاغات المشاكل', 'Problem reports'],
+  closeIt: ['إغلاق البلاغ', 'Close report'],
+  closed: ['مغلق', 'Closed'],
+  open: ['مفتوح', 'Open'],
 };
 const t = k => (S[k] || [k, k])[LANG === 'ar' ? 0 : 1];
 const typeLabel = ty => t('t_' + ty) !== 't_' + ty && S['t_' + ty] ? t('t_' + ty) : t('t_other');
@@ -104,6 +148,11 @@ function shell(inner, active) {
       <div class="tabs">
         <a class="tab ${active === 'employees' ? 'on' : ''}" href="#/employees">${t('employees')}</a>
         <a class="tab ${active === 'approvals' ? 'on' : ''}" href="#/approvals">${t('approvals')}</a>
+        <a class="tab ${active === 'announcements' ? 'on' : ''}" href="#/announcements">${t('announcements')}</a>
+        <a class="tab ${active === 'payslips' ? 'on' : ''}" href="#/payslips">${t('payslips')}</a>
+        <a class="tab ${active === 'workplaces' ? 'on' : ''}" href="#/workplaces">${t('workplaces')}</a>
+        <a class="tab ${active === 'reports' ? 'on' : ''}" href="#/reports">${t('reports')}</a>
+        <a class="tab ${active === 'log' ? 'on' : ''}" href="#/log">${t('log')}</a>
       </div>
     </div>
     <div id="body">${inner}</div>
@@ -379,6 +428,250 @@ async function loadPws() {
   });
 }
 
+
+// ---------- announcements ----------
+async function announcementsScreen() {
+  shell(`<div class="row" style="margin:18px 0 10px"><h2 class="grow" style="margin:0">${t('announcements')}</h2><button class="primary" id="addBtn">${t('annAdd')}</button></div><div id="list"><span class="spin"></span> ${t('loading')}</div>`, 'announcements');
+  document.getElementById('addBtn').onclick = () => annDialog();
+  const { data, error } = await sb.from('announcements').select('id,title_ar,title_en,body_ar,body_en,created_at').order('created_at', { ascending: false }).limit(100);
+  const list = document.getElementById('list');
+  if (error) { list.innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; return; }
+  if (!data.length) { list.innerHTML = `<div class="empty">${t('nothing')}</div>`; return; }
+  list.innerHTML = data.map(o => `<div class="card">
+    <div class="row"><div class="grow">
+      <b>${esc(LANG === 'ar' ? (o.title_ar || o.title_en) : (o.title_en || o.title_ar))}</b>
+      <div class="muted small">${fmtDT(o.created_at)}</div>
+      <div style="margin-top:6px">${esc(LANG === 'ar' ? (o.body_ar || o.body_en) : (o.body_en || o.body_ar))}</div>
+    </div></div>
+    <div class="btns"><button class="danger" data-del="${o.id}">${t('deleteIt')}</button></div>
+  </div>`).join('');
+  list.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm(t('confirmDelete'))) return;
+    const { error } = await sb.from('announcements').delete().eq('id', b.dataset.del);
+    if (error) { alert(errMsg(error)); return; }
+    announcementsScreen();
+  });
+}
+
+function annDialog() {
+  const d = dialog(`<h3>${t('annAdd')}</h3><div id="amsg"></div>
+    <label>${t('annTitleAr')}</label><input id="ta" dir="rtl">
+    <label>${t('annBodyAr')}</label><textarea id="ba" rows="3" dir="rtl" style="width:100%"></textarea>
+    <label>${t('annTitleEn')}</label><input id="te" dir="ltr">
+    <label>${t('annBodyEn')}</label><textarea id="be" rows="3" dir="ltr" style="width:100%"></textarea>
+    <div class="btns"><button class="primary" id="mk">${t('publish')}</button><button class="ghost" id="cx">${t('cancel')}</button></div>`);
+  d.querySelector('#cx').onclick = () => d.remove();
+  d.querySelector('#mk').onclick = async () => {
+    const btn = d.querySelector('#mk'); btn.disabled = true;
+    const row = {
+      company_id: profile.company_id,
+      title_ar: d.querySelector('#ta').value.trim() || d.querySelector('#te').value.trim(),
+      body_ar: d.querySelector('#ba').value.trim() || d.querySelector('#be').value.trim(),
+      title_en: d.querySelector('#te').value.trim() || d.querySelector('#ta').value.trim(),
+      body_en: d.querySelector('#be').value.trim() || d.querySelector('#ba').value.trim(),
+    };
+    if (!row.title_ar || !row.body_ar) { btn.disabled = false; return; }
+    const { error } = await sb.from('announcements').insert(row);
+    if (error) { d.querySelector('#amsg').innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; btn.disabled = false; return; }
+    d.remove(); announcementsScreen();
+  };
+}
+
+// ---------- payslips ----------
+const monthNow = () => new Date().toLocaleString('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' });
+async function payslipsScreen() {
+  shell(`<div class="row" style="margin:18px 0 10px"><h2 class="grow" style="margin:0">${t('payslips')}</h2>
+    <input type="month" id="mo" style="max-width:150px">
+    <button class="primary" id="addBtn">${t('psAdd')}</button></div>
+    <div id="list"><span class="spin"></span> ${t('loading')}</div>`, 'payslips');
+  const mo = document.getElementById('mo');
+  mo.value = monthNow();
+  mo.onchange = () => loadPayslips(mo.value);
+  document.getElementById('addBtn').onclick = () => psDialog();
+  loadPayslips(mo.value);
+}
+
+async function loadPayslips(m) {
+  const list = document.getElementById('list');
+  list.innerHTML = `<span class="spin"></span> ${t('loading')}`;
+  const { data, error } = await sb.from('payslips')
+    .select('id,month,basic,allowances,insurance,tax,profiles!payslips_employee_id_fkey(full_name)')
+    .gte('month', m + '-01').lt('month', nextMonth(m) + '-01').order('month', { ascending: false });
+  if (error) { list.innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; return; }
+  if (!data.length) { list.innerHTML = `<div class="empty">${t('nothing')}</div>`; return; }
+  list.innerHTML = data.map(o => {
+    const net = (o.basic || 0) + (o.allowances || 0) - (o.insurance || 0) - (o.tax || 0);
+    return `<div class="card"><div class="row"><div class="grow">
+      <b>${esc(o.profiles?.full_name || '')}</b> <span class="chip">${esc(String(o.month).slice(0, 7))}</span>
+      <div class="muted small">${t('basic')}: ${o.basic} · ${t('allowances')}: ${o.allowances || 0} · ${t('insurance')}: ${o.insurance || 0} · ${t('tax')}: ${o.tax || 0} · <b>${t('net')}: ${net} EGP</b></div>
+    </div></div>
+    <div class="btns"><button class="danger" data-del="${o.id}">${t('deleteIt')}</button></div></div>`;
+  }).join('');
+  list.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm(t('confirmDelete'))) return;
+    const { error } = await sb.from('payslips').delete().eq('id', b.dataset.del);
+    if (error) { alert(errMsg(error)); return; }
+    loadPayslips(document.getElementById('mo').value);
+  });
+}
+function nextMonth(m) { const d = new Date(m + '-01T00:00:00'); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 7); }
+
+async function psDialog() {
+  const { data: emps } = await sb.rpc('admin_employee_list');
+  const d = dialog(`<h3>${t('psAdd')}</h3><div id="amsg"></div>
+    <label>${t('employee')}</label><select id="pe">${(emps || []).map(o => `<option value="${o.id}">${esc(o.full_name)}</option>`).join('')}</select>
+    <label>${t('month')}</label><input type="month" id="pm" value="${monthNow()}">
+    <label>${t('basic')}</label><input id="pb" type="number" min="0" step="0.01" dir="ltr">
+    <label>${t('allowances')}</label><input id="pa" type="number" min="0" step="0.01" dir="ltr" value="0">
+    <label>${t('insurance')}</label><input id="pi" type="number" min="0" step="0.01" dir="ltr" value="0">
+    <label>${t('tax')}</label><input id="pt" type="number" min="0" step="0.01" dir="ltr" value="0">
+    <div class="btns"><button class="primary" id="mk">${t('save')}</button><button class="ghost" id="cx">${t('cancel')}</button></div>`);
+  d.querySelector('#cx').onclick = () => d.remove();
+  d.querySelector('#mk').onclick = async () => {
+    const btn = d.querySelector('#mk'); btn.disabled = true;
+    const row = {
+      employee_id: d.querySelector('#pe').value,
+      month: d.querySelector('#pm').value + '-01',
+      basic: parseFloat(d.querySelector('#pb').value) || 0,
+      allowances: parseFloat(d.querySelector('#pa').value) || 0,
+      insurance: parseFloat(d.querySelector('#pi').value) || 0,
+      tax: parseFloat(d.querySelector('#pt').value) || 0,
+    };
+    if (!row.employee_id || !d.querySelector('#pm').value) { btn.disabled = false; return; }
+    const { error } = await sb.from('payslips').insert(row);
+    if (error) { d.querySelector('#amsg').innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; btn.disabled = false; return; }
+    d.remove(); document.getElementById('mo').value = d.querySelector('#pm') ? row.month.slice(0, 7) : monthNow(); loadPayslips(row.month.slice(0, 7));
+  };
+}
+
+// ---------- workplaces & shift ----------
+async function workplacesScreen() {
+  shell(`<h2 style="margin:18px 0 10px">${t('shiftTitle')}</h2>
+    <div class="card"><div class="row" style="gap:10px;flex-wrap:wrap">
+      <label style="margin:0">${t('shiftStart')}</label><input type="time" id="ss" dir="ltr" style="max-width:120px">
+      <label style="margin:0">${t('shiftEnd')}</label><input type="time" id="se" dir="ltr" style="max-width:120px">
+      <button class="primary" id="sv">${t('save')}</button></div><div id="smsg"></div></div>
+    <div class="row" style="margin:18px 0 10px"><h2 class="grow" style="margin:0">${t('workplaces')}</h2><button class="primary" id="addBtn">${t('wpAdd')}</button></div>
+    <div id="list"><span class="spin"></span> ${t('loading')}</div>`, 'workplaces');
+  document.getElementById('addBtn').onclick = () => wpDialog();
+  const { data: cfg } = await sb.from('app_config').select('key,value').in('key', ['shift_start', 'shift_end']);
+  (cfg || []).forEach(c => { if (c.key === 'shift_start') document.getElementById('ss').value = c.value; if (c.key === 'shift_end') document.getElementById('se').value = c.value; });
+  document.getElementById('sv').onclick = async () => {
+    const { error } = await sb.rpc('admin_set_shift', { p_start: document.getElementById('ss').value, p_end: document.getElementById('se').value });
+    document.getElementById('smsg').innerHTML = error ? `<div class="msg err">${esc(errMsg(error))}</div>` : `<div class="msg ok">${t('saved')}</div>`;
+  };
+  const { data, error } = await sb.from('workplaces').select('id,name,lat,lon,radius_m').order('name');
+  const list = document.getElementById('list');
+  if (error) { list.innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; return; }
+  if (!data.length) { list.innerHTML = `<div class="empty">${t('nothing')}</div>`; return; }
+  list.innerHTML = data.map(o => `<div class="card"><div class="row"><div class="grow">
+    <b>${esc(o.name)}</b>
+    <div class="muted small" dir="ltr">${o.lat}, ${o.lon} · ${o.radius_m}m</div>
+  </div></div>
+  <div class="btns"><button class="danger" data-del="${o.id}">${t('deleteIt')}</button></div></div>`).join('');
+  list.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm(t('confirmDelete'))) return;
+    const { error } = await sb.from('workplaces').delete().eq('id', b.dataset.del);
+    if (error) { alert(errMsg(error)); return; }
+    workplacesScreen();
+  });
+}
+
+function wpDialog() {
+  const d = dialog(`<h3>${t('wpAdd')}</h3><div id="amsg"></div>
+    <label>${t('wpName')}</label><input id="wn">
+    <label>${t('lat')}</label><input id="wla" type="number" step="any" dir="ltr" placeholder="31.2">
+    <label>${t('lon')}</label><input id="wlo" type="number" step="any" dir="ltr" placeholder="29.9">
+    <label>${t('radius')}</label><input id="wr" type="number" min="10" dir="ltr" value="100">
+    <div class="btns"><button class="primary" id="mk">${t('save')}</button><button class="ghost" id="cx">${t('cancel')}</button></div>`);
+  d.querySelector('#cx').onclick = () => d.remove();
+  d.querySelector('#mk').onclick = async () => {
+    const btn = d.querySelector('#mk'); btn.disabled = true;
+    const row = { company_id: profile.company_id, name: d.querySelector('#wn').value.trim(), lat: parseFloat(d.querySelector('#wla').value), lon: parseFloat(d.querySelector('#wlo').value), radius_m: parseInt(d.querySelector('#wr').value) || 100 };
+    if (!row.name || isNaN(row.lat) || isNaN(row.lon)) { btn.disabled = false; return; }
+    const { error } = await sb.from('workplaces').insert(row);
+    if (error) { d.querySelector('#amsg').innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; btn.disabled = false; return; }
+    d.remove(); workplacesScreen();
+  };
+}
+
+// ---------- reports ----------
+function csvDownload(name, rows) {
+  const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+}
+async function reportsScreen() {
+  shell(`<h2 style="margin:18px 0 10px">${t('reports')}</h2>
+    <div class="card"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+      <label style="margin:0">${t('from2')}</label><input type="date" id="df" dir="ltr">
+      <label style="margin:0">${t('to2')}</label><input type="date" id="dt" dir="ltr">
+      <button class="primary" id="run">${t('run')}</button>
+      <button class="ghost" id="csvA">${t('csv')} — ${t('attTable')}</button>
+      <button class="ghost" id="csvR">${t('reqCsv')}</button>
+    </div></div>
+    <div id="list" style="margin-top:14px"></div>`, 'reports');
+  const df = document.getElementById('df'), dt = document.getElementById('dt');
+  const today = new Date().toLocaleString('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).slice(0, 10);
+  df.value = today.slice(0, 8) + '01'; dt.value = today;
+  let att = [];
+  const run = async () => {
+    const list = document.getElementById('list');
+    list.innerHTML = `<span class="spin"></span> ${t('loading')}`;
+    const { data, error } = await sb.from('attendance_punches')
+      .select('employee_id,is_in,punched_at,profiles!attendance_punches_employee_id_fkey(full_name)')
+      .gte('punched_at', df.value + 'T00:00:00+02:00').lte('punched_at', dt.value + 'T23:59:59+02:00').order('punched_at');
+    if (error) { list.innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; return; }
+    const byDay = {};
+    (data || []).forEach(p => {
+      const day = new Date(p.punched_at).toLocaleString('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).slice(0, 10);
+      const k = p.profiles?.full_name + '|' + day;
+      byDay[k] = byDay[k] || { name: p.profiles?.full_name, day, in: null, out: null };
+      const tm = fmtDT(p.punched_at).slice(-5);
+      if (p.is_in) { if (!byDay[k].in) byDay[k].in = tm; } else { byDay[k].out = tm; }
+    });
+    att = Object.values(byDay).sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : (a.name < b.name ? -1 : 1));
+    if (!att.length) { list.innerHTML = `<div class="empty">${t('nothing')}</div>`; return; }
+    list.innerHTML = `<table style="width:100%;border-collapse:collapse;background:var(--card,#fff)"><thead><tr><th>${t('employee')}</th><th>${t('day')}</th><th>${t('inCol')}</th><th>${t('outCol')}</th></tr></thead><tbody>${att.map(r => `<tr><td>${esc(r.name)}</td><td dir="ltr">${r.day}</td><td dir="ltr">${r.in || '-'}</td><td dir="ltr">${r.out || '-'}</td></tr>`).join('')}</tbody></table>`;
+  };
+  document.getElementById('run').onclick = run;
+  document.getElementById('csvA').onclick = () => { if (!att.length) return; csvDownload('attendance.csv', [[t('employee'), t('day'), t('inCol'), t('outCol')], ...att.map(r => [r.name, r.day, r.in || '', r.out || ''])]); };
+  document.getElementById('csvR').onclick = async () => {
+    const { data, error } = await sb.from('requests').select('type,status,note,created_at,profiles!requests_employee_id_fkey(full_name)').gte('created_at', df.value + 'T00:00:00+02:00').lte('created_at', dt.value + 'T23:59:59+02:00').order('created_at');
+    if (error) { alert(errMsg(error)); return; }
+    csvDownload('requests.csv', [[t('employee'), 'Type', 'Status', 'Note', 'Created'], ...(data || []).map(r => [r.profiles?.full_name, r.type, r.status, r.note || '', String(r.created_at).slice(0, 10)])]);
+  };
+  run();
+}
+
+// ---------- activity log & problem reports ----------
+async function logScreen() {
+  shell(`<h2>${t('actTitle')}</h2><div id="acts"><span class="spin"></span> ${t('loading')}</div>
+    <h2>${t('probTitle')}</h2><div id="probs"><span class="spin"></span> ${t('loading')}</div>`, 'log');
+  const { data: emps } = await sb.rpc('admin_employee_list');
+  const nameOf = id => (emps || []).find(e => e.id === id)?.full_name || (id ? String(id).slice(0, 8) : '-');
+  const abox = document.getElementById('acts');
+  const { data: acts, error: ae } = await sb.from('activity_log').select('at,actor,action,target,detail').order('at', { ascending: false }).limit(100);
+  abox.innerHTML = ae ? `<div class="msg err">${esc(errMsg(ae))}</div>` :
+    !acts.length ? `<div class="empty">${t('nothing')}</div>` :
+    acts.map(o => `<div class="card"><div class="row"><div class="grow"><b>${esc(o.action)}</b> <span class="chip">${esc(nameOf(o.actor))}</span><div class="muted small">${fmtDT(o.at)}${o.detail ? ' · ' + esc(o.detail) : ''}</div></div></div></div>`).join('');
+  const pbox = document.getElementById('probs');
+  const { data: probs, error: pe } = await sb.from('problem_reports').select('id,user_id,message,app_version,created_at,status').order('created_at', { ascending: false }).limit(100);
+  if (pe) { pbox.innerHTML = `<div class="msg err">${esc(errMsg(pe))}</div>`; return; }
+  if (!probs.length) { pbox.innerHTML = `<div class="empty">${t('nothing')}</div>`; return; }
+  pbox.innerHTML = probs.map(o => `<div class="card"><div class="row"><div class="grow">
+    <b>${esc(nameOf(o.user_id))}</b> <span class="chip">${o.status === 'open' ? t('open') : t('closed')}</span> <span class="chip">v${o.app_version || '-'}</span>
+    <div class="muted small">${fmtDT(o.created_at)}</div><div style="margin-top:6px">${esc(o.message)}</div>
+  </div></div>
+  ${o.status === 'open' ? `<div class="btns"><button class="ghost" data-cl="${o.id}">${t('closeIt')}</button></div>` : ''}</div>`).join('');
+  pbox.querySelectorAll('[data-cl]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const { error } = await sb.rpc('close_problem', { p_id: b.dataset.cl });
+    if (error) { alert(errMsg(error)); b.disabled = false; return; }
+    logScreen();
+  });
+}
+
 // ---------- router ----------
 async function route() {
   const h = location.hash || '#/employees';
@@ -387,6 +680,11 @@ async function route() {
   if (ok === 'not-admin') { loginScreen(); setTimeout(() => { const m = document.getElementById('lmsg'); if (m) m.innerHTML = `<div class="msg warn">${t('adminOnly')}</div>`; }, 50); return; }
   if (!ok) { loginScreen(); return; }
   if (h === '#/approvals') approvalsScreen();
+  else if (h === '#/announcements') announcementsScreen();
+  else if (h === '#/payslips') payslipsScreen();
+  else if (h === '#/workplaces') workplacesScreen();
+  else if (h === '#/reports') reportsScreen();
+  else if (h === '#/log') logScreen();
   else employeesScreen();
 }
 sb.auth.onAuthStateChange(() => { });
