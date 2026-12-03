@@ -180,6 +180,9 @@ async function employeesScreen() {
   const list = document.getElementById('list');
   if (error) { list.innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; return; }
   if (!data || !data.length) { list.innerHTML = `<div class="empty">${t('nothing')}</div>`; return; }
+  const { data: bids } = await sb.rpc('admin_banned_ids');
+  const bset = new Set(bids || []);
+  data.forEach(o => { o.banned = bset.has(o.id); });
   list.innerHTML = data.map(o => {
     const st = o.today === 'in' ? ['#2e7d4f', t('inToday')] : o.today === 'out' ? ['#7a7261', t('outToday')] : ['#b8860b', t('noPunch')];
     return `<div class="card">
