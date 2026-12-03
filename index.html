@@ -30,7 +30,7 @@ button:disabled{opacity:.45;cursor:default}
 input,select{font-family:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:#fff;width:100%;margin-bottom:10px}
 label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:6px 0 4px}
 .topbar{position:sticky;top:0;background:var(--bg);padding:12px 0 8px;z-index:5;border-bottom:1px solid var(--line)}
-.tabs{display:flex;gap:8px;margin-top:10px}
+.tabs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .tab{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
 .tab.on{background:var(--btn);color:var(--btn-ink)}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
@@ -41,6 +41,8 @@ label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin:6px
 .msg{font-size:13px;margin:8px 0;padding:10px 12px;border-radius:12px}
 .msg.err{background:#f3dede;color:var(--bad)}
 .msg.ok{background:#dff0e4;color:var(--ok)}
+textarea{font:inherit;padding:10px;border:1px solid var(--line,#ddd);border-radius:12px}
+table th,table td{padding:8px 10px;border-bottom:1px solid var(--line,#eee);text-align:start;font-size:14px}
 .msg.warn{background:#f7ecc9;color:#7a5b00}
 .pwbox{direction:ltr;text-align:center;font-size:22px;font-weight:800;letter-spacing:1px;background:#fff;border:1px dashed var(--line);border-radius:14px;padding:14px;margin:10px 0;user-select:all}
 .overlay{position:fixed;inset:0;background:rgba(20,18,10,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
