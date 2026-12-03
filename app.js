@@ -390,4 +390,5 @@ async function route() {
   else employeesScreen();
 }
 sb.auth.onAuthStateChange(() => { });
+window.addEventListener('hashchange', route);
 route();
