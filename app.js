@@ -478,7 +478,7 @@ function annDialog() {
 }
 
 // ---------- payslips ----------
-const monthNow = () => new Date().toLocaleString('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' });
+const monthNow = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
 async function payslipsScreen() {
   shell(`<div class="row" style="margin:18px 0 10px"><h2 class="grow" style="margin:0">${t('payslips')}</h2>
     <input type="month" id="mo" style="max-width:150px">
@@ -514,7 +514,7 @@ async function loadPayslips(m) {
     loadPayslips(document.getElementById('mo').value);
   });
 }
-function nextMonth(m) { const d = new Date(m + '-01T00:00:00'); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 7); }
+function nextMonth(m) { let [y, mo] = m.split('-').map(Number); mo++; if (mo > 12) { mo = 1; y++; } return y + '-' + String(mo).padStart(2, '0'); }
 
 async function psDialog() {
   const { data: emps } = await sb.rpc('admin_employee_list');
@@ -612,7 +612,7 @@ async function reportsScreen() {
     </div></div>
     <div id="list" style="margin-top:14px"></div>`, 'reports');
   const df = document.getElementById('df'), dt = document.getElementById('dt');
-  const today = new Date().toLocaleString('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).slice(0, 10);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   df.value = today.slice(0, 8) + '01'; dt.value = today;
   let att = [];
   const run = async () => {
@@ -624,7 +624,7 @@ async function reportsScreen() {
     if (error) { list.innerHTML = `<div class="msg err">${esc(errMsg(error))}</div>`; return; }
     const byDay = {};
     (data || []).forEach(p => {
-      const day = new Date(p.punched_at).toLocaleString('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).slice(0, 10);
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(p.punched_at));
       const k = p.profiles?.full_name + '|' + day;
       byDay[k] = byDay[k] || { name: p.profiles?.full_name, day, in: null, out: null };
       const tm = fmtDT(p.punched_at).slice(-5);
